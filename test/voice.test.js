@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isPhone } from '../src/device.js';
 import { SpeechDetector } from '../src/voice/speech.js';
+import { speechResult, similarNumber } from '../src/voice/feedback.js';
 
 test('phone-only rules survive rotation without applying to tablets or desktops', () => {
     assert.equal(isPhone({ userAgent: 'Safari', maxTouchPoints: 0 }, { width: 667, height: 375 }, true), true);
@@ -29,4 +30,24 @@ test('two close answers flush after 200 ms of silence, ignoring taps and short g
         }
     }
     assert.deepEqual(ends, [940, 1460]);
+});
+
+test('only confident single answers qualify for voice penalties', () => {
+    const result = (text, ...scores) => speechResult({ text, result: scores.map(conf => ({ conf })) });
+    assert.equal(result('twenty three', 0.99, 0.95).confident, true);
+    assert.equal(result('twenty three', 0.99, 0.94).confident, false);
+    assert.equal(result('twenty three', 1).confident, false);
+    assert.equal(speechResult({ text: 'five' }).confident, false);
+    assert.equal(result('five two', 1, 1).confident, false);
+    assert.equal(result('[unk] eight', 1, 1).confident, false);
+    assert.deepEqual(result('twelve', 0.6), { answers: [], confident: false, guess: '12' });
+    assert.deepEqual(result('twelve', 0.8), { answers: ['12'], confident: false, guess: '12' });
+});
+
+test('teen and tens lookalikes excuse a miss in either direction', () => {
+    assert.equal(similarNumber('13'), 30);
+    assert.equal(similarNumber('30'), 13);
+    assert.equal(similarNumber('90'), 19);
+    assert.equal(similarNumber('23'), null);
+    assert.equal(similarNumber('13.5'), null);
 });

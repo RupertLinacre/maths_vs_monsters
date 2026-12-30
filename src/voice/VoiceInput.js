@@ -1,5 +1,6 @@
 import { SpeechDetector } from './speech.js';
-import { finalAnswers, numberGrammar } from './numbers.js';
+import { numberGrammar } from './numbers.js';
+import { speechResult } from './feedback.js';
 import microphoneUrl from './microphone.worklet.js?url&no-inline';
 
 // The browser build of Vosk caches the extracted model in IndexedDB by URL.
@@ -90,9 +91,7 @@ export default class VoiceInput {
             });
             recognizer.on('result', ({ result }) => {
                 if (this.session !== session || !result.text) return;
-                const answers = finalAnswers(result);
-                if (!answers.length) this.onAnswer?.(null);
-                for (const answer of answers) this.onAnswer?.(answer);
+                this.onResult?.(speechResult(result));
             });
             node.port.onmessage = ({ data }) => {
                 if (this.session === session) {

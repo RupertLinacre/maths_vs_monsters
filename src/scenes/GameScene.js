@@ -10,6 +10,7 @@ import MathsManager from '../systems/MathsManager.js';
 import InputBox from '../ui/InputBox.js';
 import HUD from '../ui/HUD.js';
 import AudioControls from '../ui/AudioControls.js';
+import { similarNumber } from '../voice/feedback.js';
 import { isPhone, needsLandscape, onInterruption } from '../device.js';
 
 export default class GameScene extends Phaser.Scene {
@@ -125,6 +126,7 @@ export default class GameScene extends Phaser.Scene {
 
     useVoice(voice) {
         this.voice = voice;
+        this.lastHeard = null;
         this.previousVolume = this.sound.volume;
         this.sound.volume *= 0.1;
         this.mic = this.add.text(CANVAS_WIDTH / 2, GAME_AREA_HEIGHT + INPUT_AREA_HEIGHT / 2, '●  Listening', {
@@ -132,8 +134,12 @@ export default class GameScene extends Phaser.Scene {
             wordWrap: { width: 360 }
         }).setOrigin(0.5);
 
-        voice.onAnswer = answer => {
-            if (answer !== null) this.events.emit('answerSubmitted', answer);
+        voice.onResult = ({ answers, confident, guess }) => {
+            if (this.isPaused) return;
+            if (!answers.length) this.showHeard(guess, '?');
+            for (const answer of answers) {
+                this.events.emit('answerSubmitted', answer, confident);
+            }
         };
         voice.onStatus = () => this.mic.setText('Connecting…');
         voice.onError = message => {
@@ -143,8 +149,25 @@ export default class GameScene extends Phaser.Scene {
         this.stopWatching = onInterruption(() => this.pauseGameplay());
     }
 
+    showHeard(answer, mark) {
+        // Keep rapid answers together in the same space as the keyboard box.
+        const now = this.time.now;
+        if (!this.lastHeard || now - this.lastHeard > 1500) this.recent = [];
+        this.lastHeard = now;
+        this.recent.push(answer ? answer + ' ' + mark : 'Unclear');
+        while (this.recent.length > 1 && this.recent.join(' · ').length > 21) this.recent.shift();
+        const color = mark === '✓' ? '#4ade80' : mark === '?' ? '#ffcc66' : '#ff8888';
+        const feedback = this.recent.join(' · ');
+        this.mic.setColor(color).setText('●  ' + (feedback === 'Unclear' ? 'Try again' : 'Heard ' + feedback));
+        this.clearHeard?.remove();
+        this.clearHeard = this.time.delayedCall(2800, () => {
+            this.mic.setText('●  Listening').setColor('#4ade80');
+        });
+    }
+
     releaseVoice() {
         if (!this.voice) return;
+        this.clearHeard?.remove();
         this.stopWatching();
         this.voice.destroy();
         this.voice = null;
@@ -194,6 +217,8 @@ export default class GameScene extends Phaser.Scene {
     pauseGameplay() {
         // Also cancel a pending mic request if interrupted during resume.
         if (this.voice) {
+            this.clearHeard?.remove();
+            this.lastHeard = null;
             this.voice.stop();
             this.mic.setText('Mic off').setColor('#aaaaaa');
         }
@@ -654,7 +679,7 @@ export default class GameScene extends Phaser.Scene {
         console.log(`Tower removed at lane ${laneIndex}, slot ${slotIndex} - slot recreated`);
     }
 
-    handleAnswerSubmit(answer) {
+    handleAnswerSubmit(answer, confident = false) {
         if (this.isPaused) return;
         console.log('Answer submitted:', answer);
 
@@ -666,6 +691,12 @@ export default class GameScene extends Phaser.Scene {
 
         let anyCorrect = false;
         let anyQuestionsDisplayed = false;
+        let penalise = !this.voice || confident;
+        const alternative = this.voice ? similarNumber(answer) : null;
+        const check = problem => {
+            if (alternative !== null && Number(problem.answer) === alternative) penalise = false;
+            return this.mathsManager.checkAnswer(problem, answer);
+        };
         // One answer can solve multiple visible questions, never the next one
         // assigned to a tower that this same answer just created.
         const towers = this.towers.getChildren().slice();
@@ -678,7 +709,7 @@ export default class GameScene extends Phaser.Scene {
 
                 if (towerSlot && towerSlot.problem) {
                     anyQuestionsDisplayed = true;
-                    const isCorrect = this.mathsManager.checkAnswer(towerSlot.problem, answer);
+                    const isCorrect = check(towerSlot.problem);
 
                     if (isCorrect) {
                         anyCorrect = true;
@@ -725,7 +756,7 @@ export default class GameScene extends Phaser.Scene {
                 if (tower.problem) {
                     anyQuestionsDisplayed = true;
                     console.log('Checking tower problem:', tower.problem.expression, 'answer:', tower.problem.answer);
-                    const isCorrect = this.mathsManager.checkAnswer(tower.problem, answer);
+                    const isCorrect = check(tower.problem);
                     console.log('Is correct:', isCorrect);
 
                     if (isCorrect) {
@@ -765,13 +796,13 @@ export default class GameScene extends Phaser.Scene {
         if (anyCorrect) {
             this.questionsAnswered++;
             // Note: we do NOT reset wrong answer count - it accumulates globally
-        } else if (anyQuestionsDisplayed) {
+        } else if (anyQuestionsDisplayed && penalise) {
             // Only spawn wrong monsters if there were questions to answer
             // and the answer didn't match ANY of them
             this.handleWrongAnswer();
         }
-        // Flash input box
-        this.inputBox?.flash(anyCorrect);
+        if (this.voice) this.showHeard(answer, anyCorrect ? '✓' : penalise && anyQuestionsDisplayed ? '✗' : '?');
+        else this.inputBox.flash(anyCorrect);
     }
 
     /**
