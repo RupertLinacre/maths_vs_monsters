@@ -1,5 +1,5 @@
 import { SpeechDetector } from './speech.js';
-import { finalAnswers, numberGrammar, parseNumber } from './numbers.js';
+import { finalAnswers, numberGrammar } from './numbers.js';
 import microphoneUrl from './microphone.worklet.js?url&no-inline';
 
 // The browser build of Vosk caches the extracted model in IndexedDB by URL.
@@ -87,9 +87,6 @@ export default class VoiceInput {
             recognizer.setWords(true);
             recognizer.on('error', () => {
                 if (this.session === session) this.onError('Could not recognise speech. Try again.');
-            });
-            recognizer.on('partialresult', ({ result }) => {
-                if (this.session === session && result.partial) this.onPartial?.(parseNumber(result.partial));
             });
             recognizer.on('result', ({ result }) => {
                 if (this.session !== session || !result.text) return;

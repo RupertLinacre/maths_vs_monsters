@@ -10,7 +10,7 @@ import MathsManager from '../systems/MathsManager.js';
 import InputBox from '../ui/InputBox.js';
 import HUD from '../ui/HUD.js';
 import AudioControls from '../ui/AudioControls.js';
-import VoicePanel from '../ui/VoicePanel.js';
+import { isPhone, needsLandscape, onInterruption } from '../device.js';
 
 export default class GameScene extends Phaser.Scene {
     constructor() {
@@ -101,7 +101,7 @@ export default class GameScene extends Phaser.Scene {
         );
 
         this.inputBox = null;
-        if (voice) this.voicePanel = new VoicePanel(this, voice);
+        if (voice) this.useVoice(voice);
         else this.useKeyboard();
 
         // Listen for answer submissions
@@ -123,9 +123,37 @@ export default class GameScene extends Phaser.Scene {
         this.audioControls = new AudioControls(this);
     }
 
+    useVoice(voice) {
+        this.voice = voice;
+        this.previousVolume = this.sound.volume;
+        this.sound.volume *= 0.1;
+        this.mic = this.add.text(CANVAS_WIDTH / 2, GAME_AREA_HEIGHT + INPUT_AREA_HEIGHT / 2, '●  Listening', {
+            fontFamily: 'Arial', fontSize: '22px', color: '#4ade80', align: 'center',
+            wordWrap: { width: 360 }
+        }).setOrigin(0.5);
+
+        voice.onAnswer = answer => {
+            if (answer !== null) this.events.emit('answerSubmitted', answer);
+        };
+        voice.onStatus = () => this.mic.setText('Connecting…');
+        voice.onError = message => {
+            this.pauseGameplay();
+            this.mic.setFontSize(16).setColor('#ffcc66').setText(message);
+        };
+        this.stopWatching = onInterruption(() => this.pauseGameplay());
+    }
+
+    releaseVoice() {
+        if (!this.voice) return;
+        this.stopWatching();
+        this.voice.destroy();
+        this.voice = null;
+        this.sound.volume = this.previousVolume;
+        this.mic.destroy();
+    }
+
     useKeyboard() {
-        this.voicePanel?.destroy();
-        this.voicePanel = null;
+        this.releaseVoice();
         this.inputBox = new InputBox(this, CANVAS_WIDTH / 2, GAME_AREA_HEIGHT + INPUT_AREA_HEIGHT / 2);
     }
 
@@ -139,6 +167,8 @@ export default class GameScene extends Phaser.Scene {
         }).setOrigin(1, 0.5)
             .setDepth(150)
             .setInteractive({ useHandCursor: true });
+
+        if (isPhone()) this.pauseButton.setScale(1.8);
 
         this.pauseButton.on('pointerover', () => {
             this.pauseButton.setStyle({ backgroundColor: '#333344' });
@@ -162,12 +192,13 @@ export default class GameScene extends Phaser.Scene {
     }
 
     pauseGameplay() {
-        if (this.isPaused) {
-            return;
+        // Also cancel a pending mic request if interrupted during resume.
+        if (this.voice) {
+            this.voice.stop();
+            this.mic.setText('Mic off').setColor('#aaaaaa');
         }
-
+        if (this.isPaused) return;
         this.isPaused = true;
-        this.voicePanel?.pause();
 
         if (this.inputBox) {
             this.inputBox.setEnabled(false);
@@ -178,7 +209,10 @@ export default class GameScene extends Phaser.Scene {
     }
 
     async resumeGameplay() {
-        if (this.voicePanel && !await this.voicePanel.resume()) return false;
+        if (this.voice) {
+            if (needsLandscape() || document.hidden || !await this.voice.start()) return false;
+            this.mic.setFontSize(22).setText('●  Listening').setColor('#4ade80');
+        }
         this.isPaused = false;
 
         if (this.inputBox) {
@@ -247,7 +281,6 @@ export default class GameScene extends Phaser.Scene {
 
         // Reset all towers to tower slots at the start of each wave
         this.resetAllTowers();
-        this.voicePanel?.updateQuestions();
     }
 
     /**
@@ -350,7 +383,7 @@ export default class GameScene extends Phaser.Scene {
 
                 if (tower.canFire()) {
                     tower.fire(this); // Use polymorphic fire method
-                    if (this.registry.get('soundEnabled')) {
+                    if (this.registry.get('soundEnabled') && this.cache.audio.exists('turret_fire')) {
                         this.sound.play('turret_fire');
                     }
                     tower.resetCooldown();
@@ -387,7 +420,6 @@ export default class GameScene extends Phaser.Scene {
             questionsAnswered: this.questionsAnswered
         } : null;
         this.hud.update(this.score, this.lives, waveInfo);
-        this.voicePanel?.updateStats();
     }
 
     gameOver() {
@@ -408,8 +440,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     handleShutdown() {
-        this.voicePanel?.destroy();
-        this.voicePanel = null;
+        this.releaseVoice();
         this.events.off('waveChanged', this.onWaveChanged, this);
         this.events.off('clusterAutoExplode', this.handleClusterAutoExplode, this);
         this.events.off('answerSubmitted', this.handleAnswerSubmit, this);
@@ -620,7 +651,6 @@ export default class GameScene extends Phaser.Scene {
 
         this.towerSlots[laneIndex][slotIndex] = towerSlot;
 
-        this.voicePanel?.updateQuestions();
         console.log(`Tower removed at lane ${laneIndex}, slot ${slotIndex} - slot recreated`);
     }
 
@@ -636,6 +666,9 @@ export default class GameScene extends Phaser.Scene {
 
         let anyCorrect = false;
         let anyQuestionsDisplayed = false;
+        // One answer can solve multiple visible questions, never the next one
+        // assigned to a tower that this same answer just created.
+        const towers = this.towers.getChildren().slice();
 
         // First, check answer against tower slots (to spawn new towers)
         // Only check visible columns
@@ -685,7 +718,6 @@ export default class GameScene extends Phaser.Scene {
         }
 
         // Then, check answer against existing towers (to boost fire rate)
-        const towers = this.towers.getChildren().slice();
         console.log('Checking against', towers.length, 'towers');
 
         for (const tower of towers) {
@@ -740,7 +772,6 @@ export default class GameScene extends Phaser.Scene {
         }
         // Flash input box
         this.inputBox?.flash(anyCorrect);
-        this.voicePanel?.showResult(answer, anyCorrect);
     }
 
     /**
