@@ -7,6 +7,7 @@ export default class PauseScene extends Phaser.Scene {
     }
 
     create(data) {
+        this.resuming = false;
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
 
         this.parentSceneKey = data.parentSceneKey || 'GameScene';
@@ -73,11 +74,15 @@ export default class PauseScene extends Phaser.Scene {
         this.children.bringToTop(resumeButton);
     }
 
-    resumeParentScene() {
+    async resumeParentScene() {
         const parentScene = this.scene.get(this.parentSceneKey);
+        // Switching to keyboard cancels any pending voice download.
+        if (this.resuming && parentScene.voicePanel) return;
+        this.resuming = true;
 
-        if (parentScene && parentScene.resumeGameplay) {
-            parentScene.resumeGameplay();
+        if (!await parentScene.resumeGameplay()) {
+            this.resuming = false;
+            return;
         }
 
         this.scene.resume(this.parentSceneKey);

@@ -3,6 +3,13 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // GitHub Pages can redirect the project URL to the HTTP custom domain.
+    // Microphone access requires HTTPS.
+    if (location.protocol === 'http:' && location.hostname === 'rupertlinacre.com') {
+      location.replace('https:' + location.href.slice(location.protocol.length));
+    }
+  </script>
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-94373ZKHEE"></script>
   <script>
@@ -11,39 +18,48 @@
     gtag('js', new Date());
     gtag('config', 'G-94373ZKHEE');
   </script>
-  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <link rel="icon" href="/assets/monsters/monster_easy.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Maths vs Monsters</title>
-  <style>
-    /* Ensure inputs don't trigger iOS zoom (font-size >= 16px) */
-    input {
-      font-size: 16px !important;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      background-color: #0f0f1a;
-      background-image: url('/assets/background.png');
-      background-repeat: repeat;
-      background-size: 450px 450px;
-      overflow: hidden;
-    }
-
-    #game {
-      border: 2px solid #333;
-      max-width: 100vw;
-      max-height: 100vh;
-    }
-  </style>
+  <link rel="stylesheet" href="/src/voice.css" />
 </head>
 
 <body>
-  <div id="game"></div>
+  <main id="play">
+    <div id="game"></div>
+    <section id="voice-panel" hidden aria-label="Voice answers">
+      <div id="stats"></div>
+      <div id="questions" aria-label="Tower questions"></div>
+      <div id="listening">
+        <span id="mic-state">Listening</span>
+        <strong id="heard" role="status"></strong>
+      </div>
+      <div class="actions">
+        <button id="voice-pause">Pause</button>
+        <button id="use-keyboard" hidden>Use keyboard</button>
+      </div>
+    </section>
+    <section id="phone-menu" class="overlay" hidden>
+      <div class="settings">
+        <h1>Maths <em>vs</em> Monsters</h1>
+        <p>Say the answers to build and power up your towers.</p>
+        <div class="options">
+          <label>Year level<select id="year"></select></label>
+          <label>Difficulty<select id="difficulty"></select></label>
+          <label>Questions<select id="problem-type"></select></label>
+        </div>
+        <button>Play with voice</button>
+        <p role="status"></p>
+      </div>
+    </section>
+  </main>
+  <section id="rotate" class="overlay" hidden>
+    <div class="settings">
+      <img src="/assets/monsters/monster_easy.png" width="80" alt="" />
+      <h1>Turn your phone sideways</h1>
+      <p>Play in landscape and say the answers out loud.</p>
+    </div>
+  </section>
   <script type="module" src="/src/main.js"></script>
 </body>
 

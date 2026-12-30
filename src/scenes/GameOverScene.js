@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../config.js';
 import AudioControls from '../ui/AudioControls.js';
+import { isPhone } from '../device.js';
 
 export default class GameOverScene extends Phaser.Scene {
     constructor() {
@@ -40,6 +41,7 @@ export default class GameOverScene extends Phaser.Scene {
             backgroundColor: '#224422',
             padding: { x: 20, y: 10 }
         }).setOrigin(0.5)
+            .setScale(isPhone() ? 2 : 1)
             .setInteractive({ useHandCursor: true });
 
         playAgainBtn.on('pointerover', () => {

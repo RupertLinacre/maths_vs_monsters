@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test",
     "build": "vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "maths-game-problem-generator": "^1.0.2",
-    "phaser": "^3.90.0"
+    "phaser": "^3.90.0",
+    "vosk-browser": "^0.0.8"
   }
 }

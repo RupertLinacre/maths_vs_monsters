@@ -10,6 +10,7 @@ import MathsManager from '../systems/MathsManager.js';
 import InputBox from '../ui/InputBox.js';
 import HUD from '../ui/HUD.js';
 import AudioControls from '../ui/AudioControls.js';
+import VoicePanel from '../ui/VoicePanel.js';
 
 export default class GameScene extends Phaser.Scene {
     constructor() {
@@ -17,7 +18,8 @@ export default class GameScene extends Phaser.Scene {
         this.isPaused = false;
     }
 
-    create() {
+    create({ voice } = {}) {
+        this.isPaused = false;
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
 
         // Initialize game state
@@ -98,8 +100,9 @@ export default class GameScene extends Phaser.Scene {
             this
         );
 
-        // Create input box in the input area below the game area
-        this.inputBox = new InputBox(this, CANVAS_WIDTH / 2, GAME_AREA_HEIGHT + INPUT_AREA_HEIGHT / 2);
+        this.inputBox = null;
+        if (voice) this.voicePanel = new VoicePanel(this, voice);
+        else this.useKeyboard();
 
         // Listen for answer submissions
         this.events.on('answerSubmitted', this.handleAnswerSubmit, this);
@@ -118,6 +121,12 @@ export default class GameScene extends Phaser.Scene {
 
         // Audio controls (bottom right of game area)
         this.audioControls = new AudioControls(this);
+    }
+
+    useKeyboard() {
+        this.voicePanel?.destroy();
+        this.voicePanel = null;
+        this.inputBox = new InputBox(this, CANVAS_WIDTH / 2, GAME_AREA_HEIGHT + INPUT_AREA_HEIGHT / 2);
     }
 
     createPauseButton() {
@@ -158,6 +167,7 @@ export default class GameScene extends Phaser.Scene {
         }
 
         this.isPaused = true;
+        this.voicePanel?.pause();
 
         if (this.inputBox) {
             this.inputBox.setEnabled(false);
@@ -167,12 +177,14 @@ export default class GameScene extends Phaser.Scene {
         this.scene.pause();
     }
 
-    resumeGameplay() {
+    async resumeGameplay() {
+        if (this.voicePanel && !await this.voicePanel.resume()) return false;
         this.isPaused = false;
 
         if (this.inputBox) {
             this.inputBox.setEnabled(true);
         }
+        return true;
     }
 
     createTowerSlots() {
@@ -235,6 +247,7 @@ export default class GameScene extends Phaser.Scene {
 
         // Reset all towers to tower slots at the start of each wave
         this.resetAllTowers();
+        this.voicePanel?.updateQuestions();
     }
 
     /**
@@ -374,6 +387,7 @@ export default class GameScene extends Phaser.Scene {
             questionsAnswered: this.questionsAnswered
         } : null;
         this.hud.update(this.score, this.lives, waveInfo);
+        this.voicePanel?.updateStats();
     }
 
     gameOver() {
@@ -394,6 +408,10 @@ export default class GameScene extends Phaser.Scene {
     }
 
     handleShutdown() {
+        this.voicePanel?.destroy();
+        this.voicePanel = null;
+        this.events.off('waveChanged', this.onWaveChanged, this);
+        this.events.off('clusterAutoExplode', this.handleClusterAutoExplode, this);
         this.events.off('answerSubmitted', this.handleAnswerSubmit, this);
         this.events.off('togglePauseRequested', this.togglePause, this);
 
@@ -602,10 +620,12 @@ export default class GameScene extends Phaser.Scene {
 
         this.towerSlots[laneIndex][slotIndex] = towerSlot;
 
+        this.voicePanel?.updateQuestions();
         console.log(`Tower removed at lane ${laneIndex}, slot ${slotIndex} - slot recreated`);
     }
 
     handleAnswerSubmit(answer) {
+        if (this.isPaused) return;
         console.log('Answer submitted:', answer);
 
         // Don't process empty answers
@@ -719,7 +739,8 @@ export default class GameScene extends Phaser.Scene {
             this.handleWrongAnswer();
         }
         // Flash input box
-        this.inputBox.flash(anyCorrect);
+        this.inputBox?.flash(anyCorrect);
+        this.voicePanel?.showResult(answer, anyCorrect);
     }
 
     /**
