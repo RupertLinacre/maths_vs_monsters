@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../config.js';
 
 export default class InputBox extends Phaser.GameObjects.Container {
     constructor(scene, x, y) {
@@ -65,7 +64,7 @@ export default class InputBox extends Phaser.GameObjects.Container {
         this.htmlInput.spellcheck = false;
         this.htmlInput.maxLength = this.maxLength;
 
-        // Make completely transparent but cover the entire canvas
+        this.htmlInput.setAttribute('aria-label', 'Type your answer');
         Object.assign(this.htmlInput.style, {
             position: 'absolute',
             fontSize: '16px',        // >= 16px to prevent iOS zoom
@@ -147,12 +146,12 @@ export default class InputBox extends Phaser.GameObjects.Container {
             }
         });
 
-        // Position the input over the canvas
+        this.updateInputPosition = this.updateInputPosition.bind(this);
         this.updateInputPosition();
         this.scene.scale.on('resize', this.updateInputPosition, this);
 
         // Also update on window resize (for when browser is resized)
-        window.addEventListener('resize', this.updateInputPosition.bind(this));
+        window.addEventListener('resize', this.updateInputPosition);
     }
 
     updateInputPosition() {
@@ -163,12 +162,14 @@ export default class InputBox extends Phaser.GameObjects.Container {
 
         const rect = canvas.getBoundingClientRect();
 
-        // Cover the entire canvas
+        // Keep the pause and audio buttons tappable. Allow a finger-sized target.
+        const width = Math.max(90, this.background.width * rect.width / canvas.width);
+        const height = Math.max(44, this.background.height * rect.height / canvas.height);
         Object.assign(this.htmlInput.style, {
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
-            width: `${rect.width}px`,
-            height: `${rect.height}px`,
+            left: `${rect.left + this.x * rect.width / canvas.width - width / 2}px`,
+            top: `${Math.min(rect.bottom - height, rect.top + this.y * rect.height / canvas.height - height / 2)}px`,
+            width: `${width}px`,
+            height: `${height}px`,
         });
     }
 
@@ -301,6 +302,7 @@ export default class InputBox extends Phaser.GameObjects.Container {
 
     destroy() {
         // Clean up event listeners
+        window.removeEventListener('resize', this.updateInputPosition);
         this.scene.scale.off('resize', this.updateInputPosition, this);
 
         // Remove HTML input from DOM

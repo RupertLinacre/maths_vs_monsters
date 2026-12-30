@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, DIFFICULTY_SETTINGS } from '../config.js';
 import { YEAR_LEVELS, PROBLEM_TYPE_OPTIONS } from '../systems/MathsManager.js';
+import { isPhone, needsLandscape, onInterruption } from '../device.js';
+import VoiceInput, { voiceUnavailable } from '../voice/VoiceInput.js';
 import AudioControls from '../ui/AudioControls.js';
 
 export default class MenuScene extends Phaser.Scene {
@@ -9,6 +11,22 @@ export default class MenuScene extends Phaser.Scene {
     }
 
     create() {
+        const unavailable = voiceUnavailable();
+        const hint = unavailable || 'Voice uses your mic and downloads 41 MB on first use. Audio stays on this device.';
+        const cleanup = onInterruption(() => {
+            if (this.voice) this.cancelVoice('Mic stopped. Tap Play with voice to retry.');
+        });
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            cleanup();
+            this.voice?.destroy();
+            this.voice = null;
+        });
+
+        if (isPhone()) {
+            this.createPhoneMenu(hint, unavailable);
+            return;
+        }
+
         // Create semi-transparent dark overlay to let HTML background show through
         const overlay = this.add.graphics();
         overlay.fillStyle(0x0d0d1a, 0.9);
@@ -193,38 +211,83 @@ export default class MenuScene extends Phaser.Scene {
             this.problemTypeButtons.push(btn);
         });
 
-        // Start Game button
-        const startBtn = this.add.text(CANVAS_WIDTH / 2, 560, 'START GAME', {
-            fontSize: '28px',
-            fontFamily: 'Arial',
-            color: '#ffffff',
-            backgroundColor: '#4ade80',
-            padding: { x: 30, y: 15 }
-        }).setOrigin(0.5)
-            .setInteractive({ useHandCursor: true });
-
-        startBtn.on('pointerover', () => {
-            startBtn.setStyle({ backgroundColor: '#5bef91' });
-        });
-
-        startBtn.on('pointerout', () => {
-            startBtn.setStyle({ backgroundColor: '#4ade80' });
-        });
-
-        startBtn.on('pointerdown', () => {
-            this.startGame();
-        });
-
-        // Instructions
-        this.add.text(CANVAS_WIDTH / 2, 620,
-            'Answer maths questions to activate towers.  Answer more questions to powerup towers', {
-            fontSize: '14px',
-            fontFamily: 'Arial',
-            color: '#2fff00ff'
+        const play = (x, label, color, hover, action) => {
+            const button = this.add.text(x, 555, label, {
+                fontSize: '25px', fontFamily: 'Arial', fontStyle: 'bold',
+                color: '#101322', backgroundColor: color, padding: { x: 25, y: 15 }
+            }).setOrigin(0.5);
+            if (!action) return button.setAlpha(0.5);
+            button.setInteractive({ useHandCursor: true });
+            button.on('pointerover', () => button.setBackgroundColor(hover));
+            button.on('pointerout', () => button.setBackgroundColor(color));
+            button.on('pointerup', action);
+        };
+        play(445, 'Play with keyboard', '#4ade80', '#5bef91', () => this.startGame());
+        play(755, 'Play with voice', '#60a5fa', '#92c5ff', unavailable ? null : () => this.startVoice());
+        const status = this.add.text(CANVAS_WIDTH / 2, 610, hint, {
+            fontSize: '16px', fontFamily: 'Arial', color: '#d1d5db'
         }).setOrigin(0.5);
+        this.showStatus = message => status.setText(message);
+        this.add.text(CANVAS_WIDTH / 2, 645,
+            'Answer maths questions to activate towers. Answer more questions to power up towers.', {
+                fontSize: '14px', fontFamily: 'Arial', color: '#4ade80'
+            }).setOrigin(0.5);
 
         // Audio controls (bottom right)
         this.audioControls = new AudioControls(this);
+    }
+
+    // Phone controls stay finger-sized even with the browser toolbar visible.
+    createPhoneMenu(hint, unavailable) {
+        const menu = document.querySelector('#phone-menu');
+        const year = menu.querySelector('#year');
+        const difficulty = menu.querySelector('#difficulty');
+        const type = menu.querySelector('#problem-type');
+        const start = menu.querySelector('button');
+        const status = menu.querySelector('[role=status]');
+        year.replaceChildren(...YEAR_LEVELS.map((key, i) => new Option(i ? 'Year ' + i : 'Reception', key)));
+        difficulty.replaceChildren(...Object.entries(DIFFICULTY_SETTINGS).map(([key, d]) => new Option(d.label, key)));
+        type.replaceChildren(...PROBLEM_TYPE_OPTIONS.map(option => new Option(option.label, option.key)));
+        year.value = this.registry.get('baseYearLevel') || 'year1';
+        difficulty.value = this.registry.get('gameDifficulty') || 'medium';
+        type.value = this.registry.get('problemType') || 'all';
+        this.showStatus = message => {
+            status.textContent = message;
+            start.disabled = !!unavailable || !!this.voice;
+            for (const field of [year, difficulty, type]) field.disabled = !!this.voice;
+        };
+        this.showStatus(hint);
+        start.onclick = () => {
+            this.selectedYearIndex = year.selectedIndex;
+            this.selectedDifficultyKey = difficulty.value;
+            this.selectedProblemType = type.value;
+            this.startVoice();
+        };
+        menu.hidden = false;
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            menu.hidden = true;
+            start.onclick = null;
+        });
+    }
+
+    cancelVoice(message) {
+        this.voice?.destroy();
+        this.voice = null;
+        this.showStatus(message);
+    }
+
+    async startVoice() {
+        if (this.voice || needsLandscape() || document.hidden) return;
+        const voice = this.voice = new VoiceInput();
+        voice.onStatus = message => this.showStatus(message);
+        voice.onError = message => this.cancelVoice(message);
+        if (!await voice.start() || this.voice !== voice) return;
+        if (needsLandscape() || document.hidden) {
+            this.cancelVoice('Mic stopped. Tap Play with voice to retry.');
+            return;
+        }
+        this.voice = null;
+        this.startGame(voice);
     }
 
     selectYear(index) {
@@ -283,7 +346,7 @@ export default class MenuScene extends Phaser.Scene {
         });
     }
 
-    startGame() {
+    startGame(voice = null) {
         // Store selected year level in registry
         this.registry.set('baseYearLevel', YEAR_LEVELS[this.selectedYearIndex]);
 
@@ -294,6 +357,6 @@ export default class MenuScene extends Phaser.Scene {
         this.registry.set('problemType', this.selectedProblemType);
 
         // Start game scene
-        this.scene.start('GameScene');
+        this.scene.start('GameScene', { voice });
     }
 }

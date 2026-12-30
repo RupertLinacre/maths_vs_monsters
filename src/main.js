@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { needsLandscape } from './device.js';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
@@ -25,4 +26,21 @@ const config = {
   scene: [BootScene, MenuScene, GameScene, PauseScene, GameOverScene]
 };
 
+function updateOrientation() {
+  const blocked = needsLandscape();
+  document.querySelector('#rotate').hidden = !blocked;
+  document.querySelector('#play').inert = blocked;
+}
+matchMedia('(orientation: portrait)').addEventListener('change', updateOrientation);
+updateOrientation();
+
 const game = new Phaser.Game(config);
+
+// The voice panel changes the space available to Phaser without necessarily
+// resizing the window. Measure that space again when rotating a phone, too.
+const board = document.querySelector('#game');
+const resize = new ResizeObserver(([{ contentRect }]) => {
+  game.scale.setParentSize(contentRect.width, contentRect.height);
+});
+game.events.once(Phaser.Core.Events.READY, () => resize.observe(board));
+game.events.once(Phaser.Core.Events.DESTROY, () => resize.disconnect());
