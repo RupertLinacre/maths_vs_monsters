@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isPhone } from '../device.js';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, GAME_AREA_HEIGHT } from '../config.js';
 
 export default class PauseScene extends Phaser.Scene {
@@ -45,6 +46,20 @@ export default class PauseScene extends Phaser.Scene {
             .setDepth(202)
             .setInteractive({ useHandCursor: true });
 
+        const parent = this.scene.get(this.parentSceneKey);
+        if (isPhone()) {
+            resumeButton.setScale(1.6);
+        } else if (parent.voice) {
+            resumeButton.setX(CANVAS_WIDTH / 2 - 78);
+            this.add.text(CANVAS_WIDTH / 2 + 65, resumeButton.y, 'Use keyboard', {
+                fontSize: '18px', fontFamily: 'Arial', backgroundColor: '#222233', padding: { x: 12, y: 10 }
+            }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true })
+                .on('pointerup', () => {
+                    parent.useKeyboard();
+                    this.resumeParentScene();
+                });
+        }
+
         resumeButton.on('pointerover', () => {
             resumeButton.setStyle({
                 backgroundColor: '#333344',
@@ -59,7 +74,7 @@ export default class PauseScene extends Phaser.Scene {
             });
         });
 
-        resumeButton.on('pointerdown', () => {
+        resumeButton.on('pointerup', () => {
             this.resumeParentScene();
         });
 
@@ -76,8 +91,8 @@ export default class PauseScene extends Phaser.Scene {
 
     async resumeParentScene() {
         const parentScene = this.scene.get(this.parentSceneKey);
-        // Switching to keyboard cancels any pending voice download.
-        if (this.resuming && parentScene.voicePanel) return;
+        // Switching to keyboard cancels any pending microphone request.
+        if (this.resuming && parentScene.voice) return;
         this.resuming = true;
 
         if (!await parentScene.resumeGameplay()) {

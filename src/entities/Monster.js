@@ -103,13 +103,13 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
         this.updateHealthBar();
 
         if (this.health <= 0) {
-            if (this.scene.registry.get('soundEnabled')) {
+            if (this.scene.registry.get('soundEnabled') && this.scene.cache.audio.exists('monster_death')) {
                 this.scene.sound.play('monster_death');
             }
             this.destroy();
             return true; // Monster died
         }
-        if (this.scene.registry.get('soundEnabled')) {
+        if (this.scene.registry.get('soundEnabled') && this.scene.cache.audio.exists('monster_hurt')) {
             this.scene.sound.play('monster_hurt');
         }
         return false;

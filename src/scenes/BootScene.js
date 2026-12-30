@@ -65,6 +65,10 @@ export default class BootScene extends Phaser.Scene {
 
         // When the music finishes loading, create and start it
         this.load.once('complete', () => {
+            if (!this.cache.audio.exists('theme_music')) {
+                this.scene.stop('BootScene');
+                return;
+            }
             const music = this.sound.add('theme_music', {
                 loop: true,
                 volume: 0.5

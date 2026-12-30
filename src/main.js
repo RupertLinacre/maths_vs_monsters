@@ -12,6 +12,8 @@ const config = {
   width: CANVAS_WIDTH,
   height: CANVAS_HEIGHT,
   parent: 'game',
+  // Resolve Phaser assets from the game root even on a nested Vite fallback URL.
+  loader: { baseURL: import.meta.env.BASE_URL },
   transparent: true,
   scale: {
     mode: Phaser.Scale.FIT,          // Scale to fit while maintaining aspect ratio
@@ -36,8 +38,8 @@ updateOrientation();
 
 const game = new Phaser.Game(config);
 
-// The voice panel changes the space available to Phaser without necessarily
-// resizing the window. Measure that space again when rotating a phone, too.
+// Some mobile browsers deliver the orientation event before the board resizes.
+// Measure the final space so Phaser doesn't keep the portrait canvas width.
 const board = document.querySelector('#game');
 const resize = new ResizeObserver(([{ contentRect }]) => {
   game.scale.setParentSize(contentRect.width, contentRect.height);
