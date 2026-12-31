@@ -1,3 +1,4 @@
+import { centerOverlay } from '../ui/centerOverlay.js';
 import Phaser from 'phaser';
 import { isPhone } from '../device.js';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, GAME_AREA_HEIGHT } from '../config.js';
@@ -13,9 +14,7 @@ export default class PauseScene extends Phaser.Scene {
 
         this.parentSceneKey = data.parentSceneKey || 'GameScene';
 
-        const overlay = this.add.rectangle(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, 0x0d0d1a, 0.55)
-            .setOrigin(0, 0)
-            .setDepth(200);
+        const overlay = centerOverlay(this, 0x0d0d1a, 0.55, 200);
 
         const panel = this.add.rectangle(CANVAS_WIDTH / 2, GAME_AREA_HEIGHT / 2, 320, 190, 0x1a1a2e, 0.96)
             .setStrokeStyle(2, 0x333355)

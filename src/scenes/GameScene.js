@@ -55,16 +55,18 @@ export default class GameScene extends Phaser.Scene {
         this.mathsManager = new MathsManager(baseYearLevel, problemType);
 
         // Draw lane grid
-        this.drawLaneGrid();
+        const grid = this.drawLaneGrid();
 
         // Create monsters group - simple group, monsters handle their own physics
-        this.monsters = this.add.group();
+        // A longer lane should take the same time to cross.
+        const adjustSpeed = item => { item.body.velocity.x *= this.laneScale; };
+        this.monsters = this.add.group({ createCallback: adjustSpeed });
 
         // Create towers group
         this.towers = this.add.group();
 
         // Create projectiles group - simple group, projectiles handle their own physics
-        this.projectiles = this.add.group();
+        this.projectiles = this.add.group({ createCallback: adjustSpeed });
 
         // Track tower slots: slots[laneIndex][slotIndex] = tower or null
         this.slots = [];
@@ -122,6 +124,36 @@ export default class GameScene extends Phaser.Scene {
 
         // Audio controls (bottom right of game area)
         this.audioControls = new AudioControls(this);
+        if (isPhone()) this.fitBoard(overlay, grid);
+    }
+
+    get laneScale() {
+        return this.scale.width / CANVAS_WIDTH;
+    }
+
+    fitBoard(overlay, grid) {
+        let boardWidth = CANVAS_WIDTH;
+        const resize = ({ width }) => {
+            if (width === boardWidth) return;
+            const ratio = width / boardWidth;
+            boardWidth = width;
+            overlay.scaleX = grid.scaleX = width / CANVAS_WIDTH;
+            this.physics.world.setBounds(0, 0, width, GAME_AREA_HEIGHT);
+            this.mic?.setX(width / 2);
+            this.pauseButton.setX(width - 220);
+            this.audioControls.alignRight(width);
+            // Keep progress across the lane when browser chrome changes size.
+            for (const group of [this.monsters, this.projectiles]) {
+                for (const item of group.getChildren()) {
+                    item.x *= ratio;
+                    item.body.velocity.x *= ratio;
+                    item.body.updateFromGameObject();
+                }
+            }
+        };
+        this.scale.on('resize', resize);
+        this.events.once('shutdown', () => this.scale.off('resize', resize));
+        resize(this.scale.gameSize);
     }
 
     useVoice(voice) {
@@ -390,6 +422,7 @@ export default class GameScene extends Phaser.Scene {
         graphics.moveTo(0, GAME_AREA_HEIGHT);
         graphics.lineTo(CANVAS_WIDTH, GAME_AREA_HEIGHT);
         graphics.strokePath();
+        return graphics;
     }
 
     update(time, delta) {
@@ -850,7 +883,7 @@ export default class GameScene extends Phaser.Scene {
         const y = Phaser.Math.Between(margin, GAME_AREA_HEIGHT - margin);
 
         // Spawn from right edge
-        const x = CANVAS_WIDTH + 20;
+        const x = this.scale.width + 20;
 
         // Create wrong monster with game difficulty speed multiplier, wrong monster speed multiplier, and health
         const wrongMonster = new WrongMonster(

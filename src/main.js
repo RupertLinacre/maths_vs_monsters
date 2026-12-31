@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
-import { needsLandscape } from './device.js';
+import { isPhone, needsLandscape, phoneBoardWidth } from './device.js';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
 import GameOverScene from './scenes/GameOverScene.js';
 import PauseScene from './scenes/PauseScene.js';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './config.js';
+
+const phone = isPhone();
+document.documentElement.classList.toggle('phone', phone);
 
 const config = {
   type: Phaser.AUTO,
@@ -42,7 +45,17 @@ const game = new Phaser.Game(config);
 // Measure the final space so Phaser doesn't keep the portrait canvas width.
 const board = document.querySelector('#game');
 const resize = new ResizeObserver(([{ contentRect }]) => {
-  game.scale.setParentSize(contentRect.width, contentRect.height);
+  const { width, height } = contentRect;
+  if (!width || !height) return;
+  if (phone && !needsLandscape()) {
+    const logicalWidth = phoneBoardWidth(width, height, CANVAS_WIDTH, CANVAS_HEIGHT);
+    if (logicalWidth !== game.scale.width) game.scale.setGameSize(logicalWidth, CANVAS_HEIGHT);
+  }
+  game.scale.setParentSize(width, height);
 });
-game.events.once(Phaser.Core.Events.READY, () => resize.observe(board));
+game.events.once(Phaser.Core.Events.READY, () => {
+  // Fill the last fractional pixel and allow narrower phones to fit the HUD.
+  if (phone) game.scale.displaySize.setAspectMode(Phaser.Structs.Size.NONE);
+  resize.observe(board);
+});
 game.events.once(Phaser.Core.Events.DESTROY, () => resize.disconnect());

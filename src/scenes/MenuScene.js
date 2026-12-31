@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, DIFFICULTY_SETTINGS } from '../config.js';
 import { YEAR_LEVELS, PROBLEM_TYPE_OPTIONS } from '../systems/MathsManager.js';
 import { isPhone, needsLandscape, onInterruption } from '../device.js';
+import { setupFullscreen } from '../ui/Fullscreen.js';
 import VoiceInput, { voiceUnavailable } from '../voice/VoiceInput.js';
 import AudioControls from '../ui/AudioControls.js';
 
@@ -21,6 +22,11 @@ export default class MenuScene extends Phaser.Scene {
             this.voice?.destroy();
             this.voice = null;
         });
+
+        const fullscreen = document.querySelector('#fullscreen');
+        if (isPhone()) document.querySelector('#phone-menu .actions').append(fullscreen);
+        const removeFullscreen = setupFullscreen(fullscreen, message => this.showStatus(message));
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, removeFullscreen);
 
         if (isPhone()) {
             this.createPhoneMenu(hint, unavailable);
@@ -243,7 +249,7 @@ export default class MenuScene extends Phaser.Scene {
         const year = menu.querySelector('#year');
         const difficulty = menu.querySelector('#difficulty');
         const type = menu.querySelector('#problem-type');
-        const start = menu.querySelector('button');
+        const start = menu.querySelector('#start-voice');
         const status = menu.querySelector('[role=status]');
         year.replaceChildren(...YEAR_LEVELS.map((key, i) => new Option(i ? 'Year ' + i : 'Reception', key)));
         difficulty.replaceChildren(...Object.entries(DIFFICULTY_SETTINGS).map(([key, d]) => new Option(d.label, key)));

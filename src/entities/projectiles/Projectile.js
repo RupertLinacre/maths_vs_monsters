@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PROJECTILE, COLORS, CANVAS_WIDTH, GAME_AREA_HEIGHT } from '../../config.js';
+import { PROJECTILE, COLORS, GAME_AREA_HEIGHT } from '../../config.js';
 
 /**
  * Base Projectile class - handles physics, bouncing, and rendering.
@@ -88,7 +88,7 @@ export default class Projectile extends Phaser.Physics.Arcade.Sprite {
         }
 
         // Destroy if off-screen left/right (they fly through these edges)
-        if (this.x < -50 || this.x > CANVAS_WIDTH + 50) {
+        if (this.x < -50 || this.x > this.scene.scale.width + 50) {
             this.destroy();
         }
     }

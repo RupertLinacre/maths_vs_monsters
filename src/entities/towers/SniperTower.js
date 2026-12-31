@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import Tower from '../Tower.js';
 import { createProjectile } from '../projectiles/ProjectileFactory.js';
 
@@ -26,10 +25,7 @@ export default class SniperTower extends Tower {
         for (const monster of monsters) {
             if (!monster.active) continue;
 
-            const distance = Phaser.Math.Distance.Between(
-                this.x, this.y,
-                monster.x, monster.y
-            );
+            const distance = Math.hypot((monster.x - this.x) / this.scene.laneScale, monster.y - this.y);
 
             // Check if within range and closer than current closest
             if (distance <= this.stats.range && distance < closestDistance) {
@@ -56,11 +52,8 @@ export default class SniperTower extends Tower {
         let velocityX, velocityY;
 
         if (target) {
-            // Calculate angle to target
-            const angle = Phaser.Math.Angle.Between(
-                this.x, this.y,
-                target.x, target.y
-            );
+            // GameScene scales horizontal velocity when it adds the shot.
+            const angle = Math.atan2(target.y - this.y, (target.x - this.x) / scene.laneScale);
 
             velocityX = Math.cos(angle) * speed;
             velocityY = Math.sin(angle) * speed;

@@ -19,7 +19,8 @@
     gtag('config', 'G-94373ZKHEE');
   </script>
   <link rel="icon" href="/assets/monsters/monster_easy.png" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Maths vs Monsters</title>
   <link rel="stylesheet" href="/src/voice.css" />
 </head>
@@ -27,6 +28,7 @@
 <body>
   <main id="play">
     <div id="game"></div>
+    <button id="fullscreen" hidden>Full screen</button>
     <section id="phone-menu" class="overlay" hidden>
       <div class="settings">
         <h1>Maths <em>vs</em> Monsters</h1>
@@ -36,7 +38,7 @@
           <label>Difficulty<select id="difficulty"></select></label>
           <label>Questions<select id="problem-type"></select></label>
         </div>
-        <button>Play with voice</button>
+        <div class="actions"><button id="start-voice">Play with voice</button></div>
         <p role="status"></p>
       </div>
     </section>

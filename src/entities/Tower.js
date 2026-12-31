@@ -1,3 +1,4 @@
+import { setQuestionText } from '../ui/QuestionText.js';
 import Phaser from 'phaser';
 import { TOWER, TOWER_CONFIG } from '../config.js';
 
@@ -62,7 +63,7 @@ export default class Tower extends Phaser.Physics.Arcade.Sprite {
 
     setProblem(problem) {
         this.problem = problem;
-        this.problemText.setText(problem.expression_short);
+        setQuestionText(this.problemText, problem.expression_short);
     }
 
     activate() {

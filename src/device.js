@@ -13,6 +13,12 @@ export function needsLandscape() {
     return isPhone() && matchMedia('(orientation: portrait)').matches;
 }
 
+// Keep five lanes at their original height. Wider screens get longer lanes.
+// The minimum fits the HUD, voice feedback and controls on shorter phones.
+export function phoneBoardWidth(width, height, baseWidth, baseHeight) {
+    return Math.max(baseWidth, Math.round(baseHeight * width / height));
+}
+
 // Stop the mic even if permission or a model download is still pending.
 export function onInterruption(callback) {
     const portrait = matchMedia('(orientation: portrait)');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPhone } from '../src/device.js';
+import { isPhone, phoneBoardWidth } from '../src/device.js';
 import { SpeechDetector } from '../src/voice/speech.js';
 import { speechResult, similarNumber } from '../src/voice/feedback.js';
 
@@ -50,4 +50,10 @@ test('teen and tens lookalikes excuse a miss in either direction', () => {
     assert.equal(similarNumber('90'), 19);
     assert.equal(similarNumber('23'), null);
     assert.equal(similarNumber('13.5'), null);
+});
+
+test('phone board matches the landscape viewport while leaving room for the HUD', () => {
+    assert.equal(phoneBoardWidth(844, 390, 1200, 680), 1472);
+    assert.equal(phoneBoardWidth(740, 285, 1200, 680), 1766);
+    assert.equal(phoneBoardWidth(600, 400, 1200, 680), 1200);
 });

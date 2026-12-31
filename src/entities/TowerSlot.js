@@ -1,3 +1,5 @@
+import { isPhone } from '../device.js';
+import { setQuestionText } from '../ui/QuestionText.js';
 import Phaser from 'phaser';
 import { TOWER, COLORS } from '../config.js';
 
@@ -17,10 +19,16 @@ export default class TowerSlot extends Phaser.GameObjects.Container {
         // Add to scene
         scene.add.existing(this);
 
-        // Create colored circle outline for the slot
+        // Give the larger phone labels room inside the outline.
         this.slotBg = scene.add.graphics();
         this.slotBg.lineStyle(3, COLORS[difficulty], 0.8);
-        this.slotBg.strokeCircle(0, 0, TOWER.size / 2);
+        if (isPhone()) {
+            this.slotBg.fillStyle(0x101122, 0.9);
+            this.slotBg.fillRoundedRect(-46, -24, 92, 48, 20);
+            this.slotBg.strokeRoundedRect(-46, -24, 92, 48, 20);
+        } else {
+            this.slotBg.strokeCircle(0, 0, TOWER.size / 2);
+        }
         this.add(this.slotBg);
 
         // Create problem text display
@@ -37,7 +45,7 @@ export default class TowerSlot extends Phaser.GameObjects.Container {
 
     setProblem(problem) {
         this.problem = problem;
-        this.problemText.setText(problem.expression_short);
+        setQuestionText(this.problemText, problem.expression_short);
     }
 
     destroy() {
