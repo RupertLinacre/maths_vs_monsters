@@ -31,17 +31,10 @@ export default class BootScene extends Phaser.Scene {
         projectileGraphics.generateTexture('projectile', PROJECTILE.size, PROJECTILE.size);
         projectileGraphics.destroy();
 
-        // Load monster sprites
-        this.load.image('monster_easy', 'assets/monsters/monster_easy.png');
-        this.load.image('monster_medium', 'assets/monsters/monster_medium.png');
-        this.load.image('monster_hard', 'assets/monsters/monster_hard.png');
-        this.load.image('monster_wrong', 'assets/monsters/monster_wrong.png');
-
-        // Load turret sprites (note: easy has typo 'turrent' in filename)
-        this.load.image('turret_easy', 'assets/turrets/turrent_easy.png');
-        this.load.image('turret_medium', 'assets/turrets/turret_medium.png');
-        this.load.image('turret_hard', 'assets/turrets/turret_hard.png');
-        this.load.image('turret_cluster', 'assets/turrets/turret_cluster.png');
+        this.load.spritesheet('monsters', 'assets/monsters/walk.png', { frameWidth: 40 });
+        this.load.spritesheet('turrets', 'assets/turrets/turrets.png', { frameWidth: 48 });
+        this.load.spritesheet('bursts', 'assets/turrets/bursts.png', { frameWidth: 64 });
+        this.load.spritesheet('poof', 'assets/monsters/poof.png', { frameWidth: 64 });
 
         // Load sound effects
         this.load.audio('turret_fire', 'assets/turrets/pop.mp3');
@@ -52,6 +45,23 @@ export default class BootScene extends Phaser.Scene {
     }
 
     create() {
+        // Four left-facing poses per row. Vary the gait and starting foot.
+        ['easy', 'medium', 'hard', 'wrong'].forEach((type, row) => {
+            const start = row * 4;
+            this.anims.create({
+                key: 'walk-' + type,
+                frames: this.anims.generateFrameNumbers('monsters', { start, end: start + 3 }),
+                frameRate: [4, 6, 5, 8][row],
+                repeat: -1
+            });
+        });
+
+        this.anims.create({
+            key: 'poof',
+            frames: this.anims.generateFrameNumbers('poof'),
+            frameRate: 32
+        });
+
         // Launch the menu scene (runs in parallel, BootScene stays active for background loading)
         this.scene.launch('MenuScene');
 

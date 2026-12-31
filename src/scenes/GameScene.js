@@ -525,8 +525,12 @@ export default class GameScene extends Phaser.Scene {
         const damage = projectile.getDamage();
 
         // Deal damage to monster
+        const { x, y } = monster;
         const died = monster.takeDamage(damage);
         if (died) {
+            const puff = this.add.sprite(x, y, 'poof');
+            puff.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => puff.destroy());
+            puff.play('poof');
             this.score += POINTS[monster.difficulty];
             this.totalMonstersKilled++;
             // Only notify wave manager for regular monsters (wrong monsters don't count toward wave)
@@ -767,15 +771,6 @@ export default class GameScene extends Phaser.Scene {
                         this.slots[laneIndex][slotIndex] = tower;
 
                         console.log('Tower spawned at lane', laneIndex, 'slot', slotIndex);
-
-                        // Visual feedback
-                        this.tweens.add({
-                            targets: tower,
-                            scaleX: 1.3,
-                            scaleY: 1.3,
-                            duration: 100,
-                            yoyo: true
-                        });
                     }
                 }
             }

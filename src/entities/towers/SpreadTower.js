@@ -66,5 +66,6 @@ export default class SpreadTower extends Tower {
 
             scene.projectiles.add(projectile);
         }
+        this.head.playShot();
     }
 }

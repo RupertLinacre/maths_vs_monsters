@@ -30,5 +30,6 @@ export default class StandardTower extends Tower {
         );
 
         scene.projectiles.add(projectile);
+        this.head.playShot();
     }
 }

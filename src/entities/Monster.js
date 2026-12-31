@@ -6,8 +6,7 @@ let monsterIdCounter = 0;
 
 export default class Monster extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, difficulty = 'easy', speedMultiplier = 1.0) {
-        // Use the sprite for this difficulty level
-        super(scene, x, y, `monster_${difficulty}`);
+        super(scene, x, y, 'monsters');
 
         // Assign unique monster ID for targeting
         this.monsterId = ++monsterIdCounter;
@@ -30,6 +29,9 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
         // Scale sprite to match expected monster size and refresh physics body
         this.setDisplaySize(MONSTER.size, MONSTER.size);
         this.refreshBody();
+        // Stagger steps without consuming randomness used for shots and spawns.
+        this.play({ key: 'walk-' + this.difficulty, startFrame: this.monsterId % 4 });
+        this.anims.timeScale = Math.max(0.7, Math.min(1.5, Math.sqrt(this.speedMultiplier)));
 
         // Body is automatically sized to texture (MONSTER.size x MONSTER.size)
         // No setSize or setOffset needed!

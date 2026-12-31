@@ -74,5 +74,6 @@ export default class SniperTower extends Tower {
         );
 
         scene.projectiles.add(projectile);
+        this.head.playShot(projectile.body.velocity.angle());
     }
 }
