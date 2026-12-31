@@ -39,7 +39,8 @@ export default class WrongMonster extends Phaser.Physics.Arcade.Sprite {
         const size = WRONG_MONSTER.size || MONSTER.size;
         this.setDisplaySize(size, size);
         this.refreshBody();
-        this.play('walk-' + this.difficulty);
+        // Stagger steps without consuming randomness used for shots and spawns.
+        this.play({ key: 'walk-' + this.difficulty, startFrame: this.monsterId % 4 });
         this.anims.timeScale = Math.max(0.7, Math.min(1.5, Math.sqrt(this.speedMultiplier)));
 
         // Calculate velocity based on angle

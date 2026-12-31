@@ -19,11 +19,10 @@ export default class StandardTower extends Tower {
         const velocityX = config.projectileSpeed;
         const velocityY = Phaser.Math.Between(-30, 30); // Random spread
 
-        const muzzle = this.head.fire();
         const projectile = createProjectile(
             scene,
-            muzzle.x,
-            muzzle.y,
+            this.x + 30, // Start slightly to the right of tower
+            this.y,
             config,
             this.difficulty,
             velocityX,
@@ -31,5 +30,6 @@ export default class StandardTower extends Tower {
         );
 
         scene.projectiles.add(projectile);
+        this.head.playShot();
     }
 }

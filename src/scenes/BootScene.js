@@ -52,7 +52,6 @@ export default class BootScene extends Phaser.Scene {
                 key: 'walk-' + type,
                 frames: this.anims.generateFrameNumbers('monsters', { start, end: start + 3 }),
                 frameRate: [4, 6, 5, 8][row],
-                randomFrame: true,
                 repeat: -1
             });
         });

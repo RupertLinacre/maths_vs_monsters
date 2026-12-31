@@ -26,8 +26,8 @@ export default class TurretHead extends Phaser.GameObjects.Image {
             .setOrigin(0.25, 0.5).setDisplaySize(64, 64).setVisible(false);
     }
 
-    // Angle is measured on the visible board, after scaling horizontal speeds.
-    fire(angle = 0) {
+    // Visual only. The tower has already launched the projectile.
+    playShot(angle = 0) {
         const dx = Math.cos(angle);
         const dy = Math.sin(angle);
         const x = this.pivotX + this.gun.barrel * dx;
@@ -41,7 +41,6 @@ export default class TurretHead extends Phaser.GameObjects.Image {
             this.burst.setPosition(x, y).setRotation(angle).setVisible(true);
             this.renderShot();
         }
-        return { x: x + 5 * dx, y: y + 5 * dy };
     }
 
     preUpdate(time, delta) {

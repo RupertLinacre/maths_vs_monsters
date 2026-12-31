@@ -46,7 +46,6 @@ export default class SpreadTower extends Tower {
         const angleStep = projectileCount > 1 ? totalSpread / (projectileCount - 1) : 0;
         const startAngle = -totalSpread / 2;
 
-        const muzzle = this.head.fire();
         for (let i = 0; i < projectileCount; i++) {
             // Calculate angle for this projectile (0 = straight right)
             const angle = startAngle + (i * angleStep);
@@ -57,8 +56,8 @@ export default class SpreadTower extends Tower {
 
             const projectile = createProjectile(
                 scene,
-                muzzle.x,
-                muzzle.y + Math.sign(angle) * 4,
+                this.x + 30, // Start slightly to the right of tower
+                this.y,
                 config,
                 this.difficulty,
                 velocityX,
@@ -67,5 +66,6 @@ export default class SpreadTower extends Tower {
 
             scene.projectiles.add(projectile);
         }
+        this.head.playShot();
     }
 }
