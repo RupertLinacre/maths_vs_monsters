@@ -69,6 +69,11 @@ export default class AudioControls {
         });
     }
 
+    alignRight(width) {
+        this.soundBtn.setX(width - 20);
+        this.musicBtn.setX(width - 120);
+    }
+
     getMusicLabel() {
         return this.musicEnabled ? '🎵 Music: ON' : '🎵 Music: OFF';
     }

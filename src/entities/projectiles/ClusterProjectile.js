@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PROJECTILE, COLORS, CANVAS_WIDTH, GAME_AREA_HEIGHT } from '../../config.js';
+import { PROJECTILE, COLORS, GAME_AREA_HEIGHT } from '../../config.js';
 
 /**
  * ClusterProjectile - A projectile that does no direct damage but explodes
@@ -8,8 +8,6 @@ import { PROJECTILE, COLORS, CANVAS_WIDTH, GAME_AREA_HEIGHT } from '../../config
  * The sub-projectile spawning is handled by GameScene's collision handler.
  */
 export default class ClusterProjectile extends Phaser.Physics.Arcade.Sprite {
-    // X position threshold at which cluster auto-explodes (half of map width)
-    static EXPLOSION_THRESHOLD = CANVAS_WIDTH / 2;
     /**
      * @param {Phaser.Scene} scene - The game scene
      * @param {number} x - Starting x position
@@ -96,7 +94,7 @@ export default class ClusterProjectile extends Phaser.Physics.Arcade.Sprite {
         const radius = PROJECTILE.size / 2;
 
         // Check if projectile has reached halfway across map - auto-explode
-        if (this.x >= ClusterProjectile.EXPLOSION_THRESHOLD) {
+        if (this.x >= this.scene.scale.width / 2) {
             // Emit event for GameScene to handle the explosion
             this.scene.events.emit('clusterAutoExplode', this);
             return; // Scene will destroy this projectile
@@ -116,7 +114,7 @@ export default class ClusterProjectile extends Phaser.Physics.Arcade.Sprite {
         }
 
         // Destroy if off-screen left/right (they fly through these edges)
-        if (this.x < -50 || this.x > CANVAS_WIDTH + 50) {
+        if (this.x < -50 || this.x > this.scene.scale.width + 50) {
             this.destroy();
         }
     }

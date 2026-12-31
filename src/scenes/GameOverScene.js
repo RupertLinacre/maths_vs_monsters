@@ -1,3 +1,4 @@
+import { centerOverlay } from '../ui/centerOverlay.js';
 import Phaser from 'phaser';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../config.js';
 import AudioControls from '../ui/AudioControls.js';
@@ -13,10 +14,7 @@ export default class GameOverScene extends Phaser.Scene {
         const finalScore = this.registry.get('finalScore') || 0;
 
         // Create semi-transparent dark overlay with red tint
-        const overlay = this.add.graphics();
-        overlay.fillStyle(0x1a0d0d, 0.90);
-        overlay.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-        overlay.setDepth(-5);
+        centerOverlay(this, 0x1a0d0d, 0.9, -5);
 
         // Game Over text
         this.add.text(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 3, 'GAME OVER', {
