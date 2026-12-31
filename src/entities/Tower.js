@@ -1,3 +1,4 @@
+import TurretHead, { GUNS } from './TurretHead.js';
 import { setQuestionText } from '../ui/QuestionText.js';
 import Phaser from 'phaser';
 import { TOWER, TOWER_CONFIG } from '../config.js';
@@ -8,8 +9,8 @@ import { TOWER, TOWER_CONFIG } from '../config.js';
  */
 export default class Tower extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, lane, slotIndex, difficulty = 'easy') {
-        // Use the sprite for this difficulty level
-        super(scene, x, y, `turret_${difficulty}`);
+        const gun = GUNS[difficulty];
+        super(scene, x, y, 'turrets', gun.row * 3);
 
         this.difficulty = difficulty;
         this.lane = lane;
@@ -39,8 +40,8 @@ export default class Tower extends Phaser.Physics.Arcade.Sprite {
 
         // Scale sprite to match expected tower size
         this.setDisplaySize(TOWER.size, TOWER.size);
-        // Tower starts invisible until activate() is called
-        this.setAlpha(1);
+        this.refreshBody();
+        this.head = new TurretHead(scene, x, y, gun);
 
         // Create problem text display below the turret
         this.problemText = scene.add.text(x, y + TOWER.size / 2 + 12, '', {
@@ -48,7 +49,7 @@ export default class Tower extends Phaser.Physics.Arcade.Sprite {
             fontFamily: 'Arial',
             color: '#ffffff',
             align: 'center'
-        }).setOrigin(0.5);
+        }).setOrigin(0.5).setDepth(2);
 
         // Create upgrade level indicator
         this.levelText = scene.add.text(x + TOWER.size / 2 - 5, y - TOWER.size / 2 + 5, '', {
@@ -58,7 +59,7 @@ export default class Tower extends Phaser.Physics.Arcade.Sprite {
             align: 'center',
             stroke: '#000000',
             strokeThickness: 2
-        }).setOrigin(0.5);
+        }).setOrigin(0.5).setDepth(2);
     }
 
     setProblem(problem) {
@@ -216,6 +217,7 @@ export default class Tower extends Phaser.Physics.Arcade.Sprite {
     }
 
     destroy() {
+        this.head.destroy();
         if (this.problemText) {
             this.problemText.destroy();
             this.problemText = null;

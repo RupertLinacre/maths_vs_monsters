@@ -53,7 +53,7 @@ export default class SniperTower extends Tower {
 
         if (target) {
             // GameScene scales horizontal velocity when it adds the shot.
-            const angle = Math.atan2(target.y - this.y, (target.x - this.x) / scene.laneScale);
+            const angle = Math.atan2(target.y - this.head.pivotY, (target.x - this.x) / scene.laneScale);
 
             velocityX = Math.cos(angle) * speed;
             velocityY = Math.sin(angle) * speed;
@@ -63,10 +63,11 @@ export default class SniperTower extends Tower {
             velocityY = 0;
         }
 
+        const muzzle = this.head.fire(Math.atan2(velocityY, velocityX * scene.laneScale));
         const projectile = createProjectile(
             scene,
-            this.x + 30, // Start slightly to the right of tower
-            this.y,
+            muzzle.x,
+            muzzle.y,
             config,
             this.difficulty,
             velocityX,

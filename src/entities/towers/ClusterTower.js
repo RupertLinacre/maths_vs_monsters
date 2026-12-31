@@ -20,10 +20,11 @@ export default class ClusterTower extends Tower {
         const velocityX = config.projectileSpeed;
         const velocityY = 0; // Shoot perfectly horizontally
 
+        const muzzle = this.head.fire();
         const projectile = createProjectile(
             scene,
-            this.x + 30, // Start slightly to the right of tower
-            this.y,
+            muzzle.x,
+            muzzle.y,
             config,
             this.difficulty,
             velocityX,
