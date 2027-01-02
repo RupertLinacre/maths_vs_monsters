@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { PROJECTILE, COLORS, GAME_AREA_HEIGHT } from '../../config.js';
+import { PROJECTILE, COLORS } from '../../config.js';
+import { updateProjectileBounds } from './bounds.js';
 
 /**
  * Base Projectile class - handles physics, bouncing, and rendering.
@@ -58,38 +59,11 @@ export default class Projectile extends Phaser.Physics.Arcade.Sprite {
         return this.damage;
     }
 
-    onBounce() {
-        if (!this.active) return; // Already destroyed
-
-        this.bounceCount++;
-        if (this.bounceCount >= this.maxBounces) {
-            this.destroy();
-        }
-    }
-
     preUpdate(time, delta) {
         super.preUpdate(time, delta);
 
         if (!this.active || !this.body) return;
 
-        const radius = PROJECTILE.size / 2;
-
-        // Manual top/bottom boundary bouncing (within game area only)
-        if (this.y - radius <= 0) {
-            // Hit top edge
-            this.y = radius;
-            this.body.velocity.y = Math.abs(this.body.velocity.y);
-            this.onBounce();
-        } else if (this.y + radius >= GAME_AREA_HEIGHT) {
-            // Hit bottom edge of game area (not full canvas)
-            this.y = GAME_AREA_HEIGHT - radius;
-            this.body.velocity.y = -Math.abs(this.body.velocity.y);
-            this.onBounce();
-        }
-
-        // Destroy if off-screen left/right (they fly through these edges)
-        if (this.x < -50 || this.x > this.scene.scale.width + 50) {
-            this.destroy();
-        }
+        updateProjectileBounds(this);
     }
 }
